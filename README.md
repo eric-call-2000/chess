@@ -1,1 +1,44 @@
-# chess
+# ♞ Chess Practice
+
+Play chess against computer bots (400 → full-strength Stockfish) and get a chess.com-style **Game Review** after every game: per-move classifications (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), accuracy scores, an evaluation bar and graph, best-move arrows, and opening names. You can also paste any PGN to review it.
+
+Everything runs **in your browser**: the engine is Stockfish 19 (WebAssembly) in a web worker, so there is no backend. The same build runs locally and on GitHub Pages.
+
+## Run locally
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev        # dev server with hot reload → http://localhost:5173
+# or
+npm start          # production build + preview server (opens your browser)
+```
+
+> Open it through one of these commands, not by double-clicking `index.html` — browsers block web workers on `file://`.
+
+## Deploy online (GitHub Pages)
+
+1. Push this repo to GitHub (default branch `main`).
+2. In the repo go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Every push to `main` runs `.github/workflows/deploy.yml`, which builds and publishes the site to `https://<user>.github.io/<repo>/`.
+
+The build uses relative paths (`base: './'`), so it works under any sub-path. Any other static host (Netlify, Cloudflare Pages, S3…) works too: serve the `dist/` folder after `npm run build`.
+
+## How it works
+
+| Piece | Where |
+| --- | --- |
+| Rules, PGN | [chess.js](https://github.com/jhlywa/chess.js) |
+| Engine (UCI over a web worker) | `src/engine.ts`, Stockfish copied to `public/stockfish` by `scripts/copy-stockfish.mjs` |
+| Bots (Elo limiting / skill / random-blunder rate) | `src/bots.ts` |
+| Review: win-% model, classifications, accuracy | `src/review.ts` (depth 12, MultiPV 2) |
+| Opening names / book moves | `src/openings.ts` (small built-in table) |
+
+Finished games and their reviews are stored in your browser's `localStorage`.
+
+Review notes: classification uses the change in win probability versus the engine's best move (the same style of model chess.com and lichess use). It is an approximation — chess.com's exact thresholds and opening book are proprietary.
+
+## License
+
+Stockfish is GPLv3, so distributing this app with the bundled engine means the combined work should also be GPLv3-compatible.
