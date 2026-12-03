@@ -129,6 +129,7 @@ const ROSTER: Raw[][] = [
   [
     ['takaba', 'Fumihiko Takaba', 760, '🎤', 'Comedian whose technique bends reality — as long as he thinks he’s funny.', 'Ladies and gentlemen, the show is starting!', "And THAT'S the punchline!", 'Tough crowd… tough crowd.', { capture: ['Ba-dum tss!', "I'll be here all week!"] }],
     ['arata-nitta', 'Arata Nitta', 780, '🩹', "Kyoto's healer. Patches problems, doesn't prevent them.", "Let's keep this clean, yeah?", "Heh, guess I'm not just the medic.", 'Somebody patch me up…'],
+    ['wasuke', 'Wasuke Itadori', 790, '👴', 'Yuji’s stubborn grandfather. Life wisdom, not chess wisdom.', 'Hmph. Kids these days can’t even set up a board.', 'Not bad for an old man in a hospital bed, eh?', 'You’re strong. Use it to help people.'],
     ['charles-bernard', 'Charles Bernard', 800, '✏️', 'A manga artist who sees the future — in panels.', "I've already drawn how this game ends!", 'Exactly as I sketched it!', "That wasn't in my storyboard!"],
     ['momo', 'Momo Nishimiya', 820, '🧹', "Kyoto's broom-riding scout. Great overview, limited depth.", "I'll watch the whole board from up here.", "Nice! Todo didn't even need to help.", "Mou… this isn't fair."],
     ['junpei', 'Junpei Yoshino', 840, '🪼', 'A quiet, thoughtful kid still figuring out the world.', '…Do you think people are worth saving?', 'Huh. I actually did it.', "…It's fine. I'm used to it."],
@@ -147,6 +148,7 @@ const ROSTER: Raw[][] = [
     ['riko-amanai', 'Riko Amanai', 1060, '🎀', 'The Star Plasma Vessel. Sheltered but quick-witted.', 'I want to live my own life — and win this game!', 'I won! Can we go to the aquarium now?', '…I wanted to see more.'],
     ['yu-haibara', 'Yu Haibara', 1080, '😄', "Nanami's cheerful classmate. Earnest and honest.", "Let's both do our best!", 'That was so fun! Thanks!', "Wow, you're really good! Can you teach me?"],
     ['kirara', 'Kirara Hoshi', 1100, '⭐', "Hakari's ally with a constellation technique — rules-based thinking.", 'My stars say you’re going down.', 'The stars aligned, darling.', 'Hmph. The constellations lied.'],
+    ['judgeman', 'Judgeman', 1110, '⚖️', 'Higuruma’s domain shikigami. Knows every rule; plays strictly by the book.', 'The court will now hear the case.', 'The defendant is found guilty. Confiscation: your king.', 'Not guilty. The court is adjourned.', { capture: ['Confiscated.'], check: ['Evidence submitted.'], hurt: ['Objection noted.'] }],
     ['ijichi', 'Kiyotaka Ijichi', 1120, '👓', 'Overworked auxiliary manager — anxious, but the paperwork is flawless.', "I-I'll try my best! Please don't tell Gojo if I lose…", "I… won? That's a first.", 'Mr. Gojo is going to kill me…'],
     ['takuma-ino', 'Takuma Ino', 1140, '🎭', "Nanami's protégé. Methodical and eager to prove himself.", "Mr. Nanami taught me patience. Let's begin.", 'I hope Mr. Nanami saw that!', "I've still got a lot to learn."],
     ['tsumiki', 'Tsumiki Fushiguro', 1160, '🌷', "Megumi's kind stepsister — sensible and grounded.", 'Megumi always said I should play more games.', "Don't tell Megumi I beat you so fast.", 'Good game! Want some tea?'],
@@ -207,22 +209,20 @@ const ROSTER: Raw[][] = [
     ['geto-night-parade', 'Suguru Geto (Night Parade)', 2270, '🎎', 'Commanded thousands of curses in one coordinated assault.', "Monkeys… no. Let's see if you're different.", 'A world of sorcerers only. That is my dream.', 'At least curse me a little at the end.'],
     ['yuta-gojo-body', "Yuta Okkotsu (in Gojo's Body)", 2310, '👁️', "Took on Gojo's body and Six Eyes for the final fight.", "I'll use everything — even this body.", 'Gojo-sensei… I did it.', "I couldn't become the strongest…"],
     ['kenjaku-meiji', 'Kenjaku (Meiji Era)', 2350, '🧬', "History's most vile sorcerer, as Noritoshi Kamo — a patient experimenter.", 'My experiments have only just begun.', 'A success. Note it down.', "A failed experiment. I'll try again in a century."],
-    ['sukuna-yuji', 'Ryomen Sukuna (in Yuji, Shibuya)', 2400, '👄', 'Even sharing a body, the King of Curses outthinks everyone.', 'Entertain me, brat.', 'Know your place, fool.', "Hmph. The brat's body held me back."],
+    ['sukuna-yuji', 'Ryomen Sukuna (Yuji Vessel, 15 Fingers)', 2400, '👄', 'Shibuya: borrowing Yuji’s body with 15 fingers, he still dismantled Jogo and Mahoraga with ease.', 'Entertain me, brat.', 'Know your place, fool.', "Hmph. Fifteen fingers and the brat's body. That's my excuse.", { capture: ['Dismantle.', 'Cleave.'] }],
   ],
   // ── Tier 9: Mastermind ──
   [
     ['gojo-shibuya', 'Satoru Gojo (Shibuya)', 2450, '🕶️', 'Shielded thousands while dismantling special grades. Infinite awareness.', "Don't worry. I'm the strongest.", 'Unlimited Void. Checkmate.', '…Sealed. Of course.'],
     ['gojo-honored', 'Satoru Gojo (The Honored One)', 2550, '🔵', 'Awakened after Toji: reverse cursed technique, Hollow Purple, total clarity.', 'Throughout heaven and earth, I alone am the honored one.', 'Hollow Purple.', '…That felt good. Thanks.', { capture: ['Lapse: Blue.', 'Reversal: Red.'] }],
     ['gojo-vs-sukuna', 'Satoru Gojo (vs. Sukuna)', 2650, '🟣', 'The modern strongest at his absolute peak — domain tricks, burnout resets, pure genius.', "Nah, I'd win.", 'Told you.', '…You were strong, weren’t you.'],
-    ['sukuna-megumi', 'Ryomen Sukuna (in Megumi)', 2750, '🌘', 'Stole the Ten Shadows and adapted with Mahoraga mid-fight. Ruthlessly clever.', "Ten Shadows… let's put them to use.", 'Even the strongest falls eventually.', 'Impressive. Truly.'],
+    ['sukuna-megumi', 'Ryomen Sukuna (Megumi Vessel, 20 Fingers)', 2750, '🌘', 'All 20 fingers in Megumi’s body, Mahoraga tamed — he copied its adaptation to cut through Infinity.', 'Ten Shadows… let us put them to use.', 'Stand proud. You were strong.', 'Impressive. Truly.', { capture: ['Dismantle.', 'Cleave.', 'World-Cutting Slash.'], check: ['The wheel has turned. Your Infinity means nothing.', 'Mahoraga showed me the way.'] }],
     ['kenjaku-geto', "Kenjaku (Geto's Body)", 2850, '🧠', 'Orchestrated Shibuya and sealed Gojo with plans laid over centuries.', "I've been planning this for a thousand years.", 'Everything — exactly as planned.', "…I didn't foresee this. How delightful."],
   ],
   // ── Tier 10: Beyond Comprehension ──
   [
     ['kenjaku-culling', 'Kenjaku (Culling Game)', 2950, '🎲', 'Launched the Culling Game across Japan. Ten moves ahead of everyone.', 'Welcome to my game. The rules favour me.', 'The new era begins.', "Fascinating. You're a variable I missed."],
-    ['sukuna-true', 'Ryomen Sukuna (True Form)', 3050, '👹', 'Four arms, two faces, and a mind built for slaughter and strategy.', 'Know your place.', 'Stand proud. You were strong.', "Heh. You've earned your name.", { capture: ['Dismantle.', 'Cleave.'] }],
-    ['sukuna-heian', 'Ryomen Sukuna (Heian Era)', 3150, '🏯', 'The King of Curses at the height of the golden age of jujutsu.', 'Throughout history, none have stood against me.', 'Insects remain insects.', '…So this is what it feels like.', { capture: ['Dismantle.', 'Cleave.', 'Malevolent Shrine.'] }],
-    ['king-of-curses', 'The King of Curses', 3200, '👑', 'Sukuna with nothing held back — full-strength Stockfish. Good luck.', 'Come, then. Show me everything.', 'Did you truly think you could win?', 'Remarkable. I will remember you.', { capture: ['Dismantle.', 'Cleave.', 'World-Cutting Slash.'] }],
+    ['sukuna-true', 'Ryomen Sukuna (True Form / Heian Era)', 3200, '👹', 'The King of Curses in his true four-armed, two-faced body — the Heian-era calamity nobody could stop. Full-strength Stockfish.', 'Know your place.', 'Throughout history, none have stood against me. You were no exception.', '…So this is what it feels like. I will remember you.', { capture: ['Dismantle.', 'Cleave.', 'Malevolent Shrine.', 'Open.'], check: ['Kneel.', 'Check. Your despair amuses me.'] }],
   ],
 ];
 
