@@ -1,6 +1,6 @@
 # ♞ Chess Practice
 
-Play chess against computer bots (400 → full-strength Stockfish) and get a chess.com-style **Game Review** after every game: per-move classifications (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), accuracy scores, an evaluation bar and graph, best-move arrows, and opening names. You can also paste any PGN to review it.
+Play chess against 100 Jujutsu Kaisen character bots (Elo 250 → full-strength Stockfish), ranked into 10 tiers by in-universe intelligence and with in-game dialogue, and get a chess.com-style **Game Review** after every game: per-move classifications (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), accuracy scores, an evaluation bar and graph, best-move arrows, and opening names. You can also paste any PGN to review it.
 
 Everything runs **in your browser**: the engine is Stockfish 19 (WebAssembly) in a web worker, so there is no backend. The same build runs locally and on GitHub Pages.
 
@@ -31,7 +31,7 @@ The build uses relative paths (`base: './'`), so it works under any sub-path. An
 | --- | --- |
 | Rules, PGN | [chess.js](https://github.com/jhlywa/chess.js) |
 | Engine (UCI over a web worker) | `src/engine.ts`, Stockfish copied to `public/stockfish` by `scripts/copy-stockfish.mjs` |
-| Bots (Elo limiting / skill / random-blunder rate) | `src/bots.ts` |
+| JJK roster, tiers, dialogue, Elo → engine settings | `src/bots.ts` |
 | Review: win-% model, classifications, accuracy | `src/review.ts` (depth 12, MultiPV 2) |
 | Opening names / book moves | `src/openings.ts` (small built-in table) |
 
@@ -42,3 +42,7 @@ Review notes: classification uses the change in win probability versus the engin
 ## License
 
 Stockfish is GPLv3, so distributing this app with the bundled engine means the combined work should also be GPLv3-compatible.
+
+## Disclaimer
+
+Non-commercial fan project. Jujutsu Kaisen and its characters belong to Gege Akutami / Shueisha. No official artwork is included.

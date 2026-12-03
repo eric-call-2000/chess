@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Chess, type Color } from 'chess.js';
-import { BOTS } from './bots';
+import { BOTS, DEFAULT_BOT_ID, TIERS, eloLabel, getBot } from './bots';
 import { PlayView } from './PlayView';
 import { ReviewView } from './ReviewView';
 import { deleteGame, loadGames, type SavedGame } from './storage';
@@ -12,7 +12,8 @@ type View =
 
 export function App() {
   const [view, setView] = useState<View>({ kind: 'home' });
-  const [botId, setBotId] = useState('club');
+  const [botId, setBotId] = useState(DEFAULT_BOT_ID);
+  const [query, setQuery] = useState('');
   const [colorPref, setColorPref] = useState<'w' | 'b' | 'random'>('w');
   const [games, setGames] = useState<SavedGame[]>(loadGames());
   const [pgnText, setPgnText] = useState('');
@@ -33,6 +34,8 @@ export function App() {
     );
   if (view.kind === 'review')
     return <ReviewView pgn={view.pgn} title={view.title} gameId={view.gameId} orientation={view.orientation} onBack={home} />;
+
+  const chosen = getBot(botId);
 
   const start = () => {
     const color: Color = colorPref === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorPref;
@@ -56,17 +59,16 @@ export function App() {
       <h1>♞ Chess Practice</h1>
       <p className="sub">Play a bot, then get a full game review — all in your browser.</p>
 
-      <section>
-        <h2>Choose your opponent</h2>
-        <div className="bots">
-          {BOTS.map((b) => (
-            <button key={b.id} className={`bot ${b.id === botId ? 'active' : ''}`} onClick={() => setBotId(b.id)}>
-              <span className="bot-icon">{b.icon}</span>
-              <span className="bot-name">{b.name}</span>
-              <span className="bot-elo">{b.id === 'stockfish' ? 'Max' : b.elo}</span>
-              <span className="bot-blurb">{b.blurb}</span>
-            </button>
-          ))}
+      <section className="pick">
+        <h2>Your opponent</h2>
+        <div className="chosen" style={{ borderColor: chosen.tier.color }}>
+          <span className="chosen-icon">{chosen.icon}</span>
+          <div>
+            <div className="chosen-name">{chosen.name} <span className="muted">· {eloLabel(chosen)}</span></div>
+            <div className="tier-tag" style={{ background: chosen.tier.color }}>Tier {chosen.tier.id} · {chosen.tier.name}</div>
+            <div className="muted">{chosen.blurb}</div>
+            <div className="quote">“{chosen.greet}”</div>
+          </div>
         </div>
         <div className="row">
           <span>Play as</span>
@@ -77,6 +79,36 @@ export function App() {
           ))}
           <button className="primary" onClick={start}>Start game</button>
         </div>
+      </section>
+
+      <section>
+        <div className="roster-head">
+          <h2>100 opponents, ranked by in-universe intelligence</h2>
+          <input className="search" placeholder="Search characters…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        {TIERS.map((t) => {
+          const q = query.trim().toLowerCase();
+          const bots = BOTS.filter((b) => b.tier.id === t.id && (!q || b.name.toLowerCase().includes(q)));
+          if (!bots.length) return null;
+          return (
+            <div key={t.id} className="tier">
+              <div className="tier-title" style={{ borderColor: t.color }}>
+                <strong style={{ color: t.color }}>Tier {t.id} · {t.name}</strong>
+                <span className="muted small">{eloLabel(bots[0])}–{eloLabel(bots[bots.length - 1])} · {t.desc}</span>
+              </div>
+              <div className="bots">
+                {bots.map((b) => (
+                  <button key={b.id} className={`bot ${b.id === botId ? 'active' : ''}`} title={b.blurb}
+                    onClick={() => { setBotId(b.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                    <span className="bot-icon">{b.icon}</span>
+                    <span className="bot-name">{b.name}</span>
+                    <span className="bot-elo">{eloLabel(b)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <section>
