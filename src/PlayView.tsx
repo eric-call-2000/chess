@@ -3,6 +3,7 @@ import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { Board } from './Board';
 import { eloLabel, getBot, pickLine, type Lines } from './bots';
 import { getEngine } from './engine';
+import { Portrait } from './Portrait';
 import { saveGame, type SavedGame } from './storage';
 
 interface Props {
@@ -99,13 +100,6 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, over]);
 
-  const undo = () => {
-    if (over || chess.history().length === 0) return;
-    if (chess.turn() === color) { chess.undo(); if (chess.history().length > 0 || color === 'w') chess.undo(); }
-    else chess.undo();
-    setFen(chess.fen());
-  };
-
   const resign = () => {
     if (over || chess.history().length === 0) return;
     say(bot.win);
@@ -128,7 +122,7 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
     <div className="layout">
       <div className="board-col">
         <div className="player-tag">
-          <span className="avatar" style={{ borderColor: bot.tier.color }}>{bot.icon}</span>
+          <Portrait bot={bot} className="avatar" size={36} />
           <span>{bot.name}</span><span className="muted">{eloLabel(bot)}</span>
           {thinking && <span className="thinking">thinking…</span>}
         </div>
@@ -139,8 +133,13 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
       </div>
 
       <aside className="panel">
-        <h2>vs {bot.name}</h2>
-        <p className="muted small">Tier {bot.tier.id} · {bot.tier.name} — {bot.blurb}</p>
+        <div className="vs" style={{ borderColor: bot.tier.color }}>
+          <Portrait bot={bot} className="vs-img" size={84} />
+          <div>
+            <h2>vs {bot.name}</h2>
+            <p className="muted small">Tier {bot.tier.id} · {bot.tier.name} — {bot.blurb}</p>
+          </div>
+        </div>
         {engineError && <p className="error">{engineError}</p>}
         <ol className="moves" ref={listRef}>
           {pairs.length === 0 && <li className="muted">Make your move{color === 'b' ? ' after the bot opens' : ''}…</li>}
@@ -156,7 +155,6 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
           </div>
         ) : (
           <div className="controls">
-            <button onClick={undo} disabled={verbose.length === 0}>↶ Take back</button>
             <button onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}>⇅ Flip</button>
             <button className="danger" onClick={resign} disabled={verbose.length === 0}>🏳 Resign</button>
             <button className="ghost" onClick={onHome}>Quit</button>

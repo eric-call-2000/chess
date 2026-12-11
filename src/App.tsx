@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Chess, type Color } from 'chess.js';
 import { BOTS, DEFAULT_BOT_ID, TIERS, eloLabel, getBot } from './bots';
 import { PlayView } from './PlayView';
 import { ReviewView } from './ReviewView';
+import { Portrait } from './Portrait';
 import { deleteGame, loadGames, type SavedGame } from './storage';
 
 type View =
@@ -42,6 +43,12 @@ export function App() {
     setView({ kind: 'play', botId, color, nonce: Date.now() });
   };
 
+  const pick = (id: string) => {
+    setBotId(id);
+    // On narrow screens the hero sits above the roster; bring it into view.
+    if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const importPgn = () => {
     try {
       const c = new Chess();
@@ -54,91 +61,97 @@ export function App() {
     }
   };
 
+  const q = query.trim().toLowerCase();
+  const tierVar = (color: string) => ({ '--tc': color }) as CSSProperties;
+
   return (
     <div className="home">
-      <h1>♞ Chess Practice</h1>
-      <p className="sub">Play a bot, then get a full game review — all in your browser.</p>
+      <header className="home-head">
+        <h1>♞ Chess Practice</h1>
+        <p className="sub">Pick a fighter, play the game, then get a full game review — all in your browser.</p>
+      </header>
 
-      <section className="pick">
-        <h2>Your opponent</h2>
-        <div className="chosen" style={{ borderColor: chosen.tier.color }}>
-          <span className="chosen-icon">{chosen.icon}</span>
-          <div>
-            <div className="chosen-name">{chosen.name} <span className="muted">· {eloLabel(chosen)}</span></div>
-            <div className="tier-tag" style={{ background: chosen.tier.color }}>Tier {chosen.tier.id} · {chosen.tier.name}</div>
-            <div className="muted">{chosen.blurb}</div>
-            <div className="quote">“{chosen.greet}”</div>
+      <div className="select">
+        <aside className="hero" style={tierVar(chosen.tier.color)} aria-live="polite">
+          <Portrait bot={chosen} className="hero-img" />
+          <div className="hero-info">
+            <div className="hero-name">{chosen.name}</div>
+            <div className="hero-tier">Tier {chosen.tier.id} · {chosen.tier.name} — <b>{eloLabel(chosen)}</b></div>
+            <p className="hero-blurb muted">{chosen.blurb}</p>
+            <p className="quote">“{chosen.greet}”</p>
           </div>
-        </div>
-        <div className="row">
-          <span>Play as</span>
-          {(['w', 'random', 'b'] as const).map((c) => (
-            <button key={c} className={`chip ${colorPref === c ? 'active' : ''}`} onClick={() => setColorPref(c)}>
-              {c === 'w' ? '⚪ White' : c === 'b' ? '⚫ Black' : '🎲 Random'}
-            </button>
-          ))}
-          <button className="primary" onClick={start}>Start game</button>
-        </div>
-      </section>
+          <div className="side-pick" role="group" aria-label="Play as">
+            {(['w', 'random', 'b'] as const).map((c) => (
+              <button key={c} className={`chip ${colorPref === c ? 'active' : ''}`} onClick={() => setColorPref(c)} aria-pressed={colorPref === c}>
+                {c === 'w' ? '⚪ White' : c === 'b' ? '⚫ Black' : '🎲 Random'}
+              </button>
+            ))}
+          </div>
+          <button className="fight" onClick={start}>FIGHT</button>
+        </aside>
 
-      <section>
-        <div className="roster-head">
-          <h2>100 opponents, ranked by in-universe intelligence</h2>
-          <input className="search" placeholder="Search characters…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-        {TIERS.map((t) => {
-          const q = query.trim().toLowerCase();
-          const bots = BOTS.filter((b) => b.tier.id === t.id && (!q || b.name.toLowerCase().includes(q)));
-          if (!bots.length) return null;
-          return (
-            <div key={t.id} className="tier">
-              <div className="tier-title" style={{ borderColor: t.color }}>
-                <strong style={{ color: t.color }}>Tier {t.id} · {t.name}</strong>
-                <span className="muted small">{eloLabel(bots[0])}–{eloLabel(bots[bots.length - 1])} · {t.desc}</span>
+        <section className="roster">
+          <div className="roster-head">
+            <h2>Choose your opponent</h2>
+            <input className="search" placeholder="Search characters…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <p className="muted small roster-note">100 opponents, ranked by in-universe intelligence. Tap or hover a portrait to see who it is; double-click to fight straight away.</p>
+          {TIERS.map((t) => {
+            const bots = BOTS.filter((b) => b.tier.id === t.id && (!q || b.name.toLowerCase().includes(q)));
+            if (!bots.length) return null;
+            return (
+              <div key={t.id} className="tier-row" style={tierVar(t.color)}>
+                <div className="tier-title">
+                  <strong>Tier {t.id} · {t.name}</strong>
+                  <span className="muted small">{eloLabel(bots[0])}–{eloLabel(bots[bots.length - 1])} · {t.desc}</span>
+                </div>
+                <div className="tiles">
+                  {bots.map((b) => (
+                    <button key={b.id} className={`tile ${b.id === botId ? 'active' : ''}`} title={`${b.name} · ${eloLabel(b)}`}
+                      aria-label={`${b.name}, ${eloLabel(b)}`} aria-pressed={b.id === botId} onClick={() => pick(b.id)} onDoubleClick={start}>
+                      <Portrait bot={b} />
+                      <span className="tile-name">{b.name}</span>
+                      <span className="tile-elo">{eloLabel(b)}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="bots">
-                {bots.map((b) => (
-                  <button key={b.id} className={`bot ${b.id === botId ? 'active' : ''}`} title={b.blurb}
-                    onClick={() => { setBotId(b.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                    <span className="bot-icon">{b.icon}</span>
-                    <span className="bot-name">{b.name}</span>
-                    <span className="bot-elo">{eloLabel(b)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </section>
+            );
+          })}
+          {q && !BOTS.some((b) => b.name.toLowerCase().includes(q)) && <p className="muted">No character matches “{query}”.</p>}
+        </section>
+      </div>
 
-      <section>
-        <h2>Recent games</h2>
-        {games.length === 0 && <p className="muted">No games yet — your finished games and reviews are saved here.</p>}
-        <ul className="games">
-          {games.map((g) => (
-            <li key={g.id}>
-              <div>
-                <strong>{g.title}</strong>
-                <div className="muted">{new Date(g.date).toLocaleString()} · {g.result}{g.review ? ' · reviewed' : ''}</div>
-              </div>
-              <div className="row">
-                <button onClick={() => setView({ kind: 'review', pgn: g.pgn, title: g.title, gameId: g.id, orientation: g.playerColor })}>Review</button>
-                <button className="ghost" onClick={() => { deleteGame(g.id); setGames(loadGames()); }}>✕</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="lower">
+        <section>
+          <h2>Recent games</h2>
+          {games.length === 0 && <p className="muted">No games yet — your finished games and reviews are saved here.</p>}
+          <ul className="games">
+            {games.map((g) => (
+              <li key={g.id}>
+                <div>
+                  <strong>{g.title}</strong>
+                  <div className="muted">{new Date(g.date).toLocaleString()} · {g.result}{g.review ? ' · reviewed' : ''}</div>
+                </div>
+                <div className="row">
+                  <button onClick={() => setView({ kind: 'review', pgn: g.pgn, title: g.title, gameId: g.id, orientation: g.playerColor })}>Review</button>
+                  <button className="ghost" onClick={() => { deleteGame(g.id); setGames(loadGames()); }}>✕</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section>
-        <h2>Review any game</h2>
-        <textarea placeholder="Paste a PGN here (e.g. from chess.com or lichess)…" value={pgnText}
-          onChange={(e) => { setPgnText(e.target.value); setPgnError(''); }} rows={4} />
-        <div className="row">
-          <button onClick={importPgn} disabled={!pgnText.trim()}>Analyze PGN</button>
-          {pgnError && <span className="error">{pgnError}</span>}
-        </div>
-      </section>
+        <section>
+          <h2>Review any game</h2>
+          <textarea placeholder="Paste a PGN here (e.g. from chess.com or lichess)…" value={pgnText}
+            onChange={(e) => { setPgnText(e.target.value); setPgnError(''); }} rows={4} />
+          <div className="row">
+            <button onClick={importPgn} disabled={!pgnText.trim()}>Analyze PGN</button>
+            {pgnError && <span className="error">{pgnError}</span>}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
