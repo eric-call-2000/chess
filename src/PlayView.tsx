@@ -99,13 +99,6 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, over]);
 
-  const undo = () => {
-    if (over || chess.history().length === 0) return;
-    if (chess.turn() === color) { chess.undo(); if (chess.history().length > 0 || color === 'w') chess.undo(); }
-    else chess.undo();
-    setFen(chess.fen());
-  };
-
   const resign = () => {
     if (over || chess.history().length === 0) return;
     say(bot.win);
@@ -156,7 +149,6 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
           </div>
         ) : (
           <div className="controls">
-            <button onClick={undo} disabled={verbose.length === 0}>↶ Take back</button>
             <button onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}>⇅ Flip</button>
             <button className="danger" onClick={resign} disabled={verbose.length === 0}>🏳 Resign</button>
             <button className="ghost" onClick={onHome}>Quit</button>
