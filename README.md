@@ -34,8 +34,11 @@ The build uses relative paths (`base: './'`), so it works under any sub-path. An
 | JJK roster, tiers, dialogue, Elo → engine settings | `src/bots.ts` |
 | Review: win-% model, classifications, accuracy | `src/review.ts` (depth 12, MultiPV 2) |
 | Opening names / book moves | `src/openings.ts` (small built-in table) |
+| Character portraits (3 art styles, drawn as SVG in code) | `src/portraits/` — `looks.ts` describes each character, `draw.ts` renders Pop / Manga Ink / Cursed Energy |
 
-Finished games and their reviews are stored in your browser's `localStorage`.
+Finished games and their reviews are stored in your browser's `localStorage`, along with your chosen portrait art style.
+
+To see every portrait at once while developing, run `npm run dev` and open `/sheet.html?art=pop` (or `ink`, `aura`). This contact sheet is not part of the production build.
 
 Review notes: classification uses the change in win probability versus the engine's best move (the same style of model chess.com and lichess use). It is an approximation — chess.com's exact thresholds and opening book are proprietary.
 
@@ -45,4 +48,4 @@ Stockfish is GPLv3, so distributing this app with the bundled engine means the c
 
 ## Disclaimer
 
-Non-commercial fan project. Jujutsu Kaisen and its characters belong to Gege Akutami / Shueisha. No official artwork is included.
+Non-commercial fan project. Jujutsu Kaisen and its characters belong to Gege Akutami / Shueisha. No official artwork is included: every portrait is an original stylised drawing generated from code.

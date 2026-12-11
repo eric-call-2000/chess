@@ -3,11 +3,14 @@ import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { Board } from './Board';
 import { eloLabel, getBot, pickLine, type Lines } from './bots';
 import { getEngine } from './engine';
+import { Portrait } from './Portrait';
+import type { ArtStyle } from './portraits/draw';
 import { saveGame, type SavedGame } from './storage';
 
 interface Props {
   botId: string;
   color: Color;
+  art: ArtStyle;
   onHome: () => void;
   onRematch: () => void;
   onReview: (g: SavedGame) => void;
@@ -16,7 +19,7 @@ interface Props {
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
+export function PlayView({ botId, color, art, onHome, onRematch, onReview }: Props) {
   const bot = getBot(botId);
   const chessRef = useRef(new Chess());
   const idRef = useRef(String(Date.now()));
@@ -121,7 +124,7 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
     <div className="layout">
       <div className="board-col">
         <div className="player-tag">
-          <span className="avatar" style={{ borderColor: bot.tier.color }}>{bot.icon}</span>
+          <Portrait bot={bot} art={art} className="avatar" size={36} />
           <span>{bot.name}</span><span className="muted">{eloLabel(bot)}</span>
           {thinking && <span className="thinking">thinking…</span>}
         </div>
@@ -132,8 +135,13 @@ export function PlayView({ botId, color, onHome, onRematch, onReview }: Props) {
       </div>
 
       <aside className="panel">
-        <h2>vs {bot.name}</h2>
-        <p className="muted small">Tier {bot.tier.id} · {bot.tier.name} — {bot.blurb}</p>
+        <div className="vs" style={{ borderColor: bot.tier.color }}>
+          <Portrait bot={bot} art={art} className="vs-img" size={84} />
+          <div>
+            <h2>vs {bot.name}</h2>
+            <p className="muted small">Tier {bot.tier.id} · {bot.tier.name} — {bot.blurb}</p>
+          </div>
+        </div>
         {engineError && <p className="error">{engineError}</p>}
         <ol className="moves" ref={listRef}>
           {pairs.length === 0 && <li className="muted">Make your move{color === 'b' ? ' after the bot opens' : ''}…</li>}
