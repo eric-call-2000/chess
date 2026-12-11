@@ -34,11 +34,11 @@ The build uses relative paths (`base: './'`), so it works under any sub-path. An
 | JJK roster, tiers, dialogue, Elo → engine settings | `src/bots.ts` |
 | Review: win-% model, classifications, accuracy | `src/review.ts` (depth 12, MultiPV 2) |
 | Opening names / book moves | `src/openings.ts` (small built-in table) |
-| Character portraits (3 art styles, drawn as SVG in code) | `src/portraits/` — `looks.ts` describes each character, `draw.ts` renders Pop / Manga Ink / Cursed Energy |
+| Character portraits (drawn as SVG in code) | `src/portraits/`: `looks.ts` describes each character, `draw.ts` renders them in a flat-colour pop style, `customs.ts` draws the non-human ones |
 
-Finished games and their reviews are stored in your browser's `localStorage`, along with your chosen portrait art style.
+Finished games and their reviews are stored in your browser's `localStorage`.
 
-To see every portrait at once while developing, run `npm run dev` and open `/sheet.html?art=pop` (or `ink`, `aura`). This contact sheet is not part of the production build.
+To see every portrait at once while developing, run `npm run dev` and open `/sheet.html`. This contact sheet is not part of the production build.
 
 Review notes: classification uses the change in win probability versus the engine's best move (the same style of model chess.com and lichess use). It is an approximation — chess.com's exact thresholds and opening book are proprietary.
 

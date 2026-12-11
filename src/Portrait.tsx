@@ -1,25 +1,24 @@
 import type { Bot } from './bots';
-import { portraitSVG, type ArtStyle } from './portraits/draw';
+import { portraitSVG } from './portraits/draw';
 import { LOOKS } from './portraits/looks';
 
 const cache = new Map<string, string>();
 
-/** Data-URI for a bot's portrait in the given art style (memoised). */
-export function portraitURL(bot: Bot, style: ArtStyle): string {
-  const key = `${bot.id}:${style}`;
-  let url = cache.get(key);
+/** Data-URI for a bot's portrait (memoised). */
+export function portraitURL(bot: Bot): string {
+  let url = cache.get(bot.id);
   if (!url) {
-    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSVG(bot.id, LOOKS[bot.id], bot.tier.color, style));
-    cache.set(key, url);
+    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSVG(LOOKS[bot.id], bot.tier.color));
+    cache.set(bot.id, url);
   }
   return url;
 }
 
-export function Portrait({ bot, art, className, size }: { bot: Bot; art: ArtStyle; className?: string; size?: number }) {
+export function Portrait({ bot, className, size }: { bot: Bot; className?: string; size?: number }) {
   return (
     <img
       className={className ? `portrait ${className}` : 'portrait'}
-      src={portraitURL(bot, art)}
+      src={portraitURL(bot)}
       alt={bot.name}
       width={size}
       height={size}

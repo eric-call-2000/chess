@@ -45,10 +45,6 @@ h1 { margin: 0 0 4px; } h2 { margin: 0 0 10px; font-size: 18px; }
 .roster-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .roster-head h2 { margin: 0; margin-right: auto; }
 .roster-note { margin: 8px 0 0; }
-.seg { display: inline-flex; background: var(--bg); border: 1px solid #4b4946; border-radius: 8px; padding: 3px; gap: 2px; }
-.seg button { border: 0; background: transparent; padding: 5px 10px; font-size: 13px; color: var(--muted); border-radius: 6px; }
-.seg button.active { background: var(--accent); color: #fff; font-weight: 700; }
-.seg button:hover:not(.active) { background: var(--panel2); color: var(--text); }
 .search { background: var(--bg); color: var(--text); border: 1px solid #4b4946; border-radius: 6px; padding: 7px 10px; font: inherit; width: 200px; max-width: 100%; }
 .tier-row { margin-top: 18px; }
 .tier-title { border-left: 4px solid var(--tc); padding-left: 10px; margin-bottom: 8px; display: flex; flex-direction: column; }

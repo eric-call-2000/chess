@@ -2,14 +2,13 @@
 
 export interface S {
   d: string;
-  f?: string; // fill: colour role name, #hex, url(...) or 'none'
+  f?: string; // fill: colour role name or #hex
   s?: string; // stroke for line shapes: role name or #hex
   w?: number;
   o?: number;
   g: 'h' | 'b' | 'c'; // head group, body group, custom (unscaled)
   line?: boolean; // stroke-only shape
   nol?: boolean; // no outline
-  eye?: boolean; // glows in the Cursed Energy style
   clip?: string;
 }
 

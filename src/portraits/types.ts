@@ -39,6 +39,5 @@ export interface Look {
   oc2?: string; // outfit accent (tie, collar band, sash, scarf)
   acc?: Acc[];
   ac?: string; // accessory colour (hood, hat, hairband)
-  energy?: string; // cursed-energy colour used by the "Cursed Energy" style
   blush?: boolean;
 }

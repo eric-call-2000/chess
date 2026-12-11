@@ -4,8 +4,6 @@ import { BOTS, DEFAULT_BOT_ID, TIERS, eloLabel, getBot } from './bots';
 import { PlayView } from './PlayView';
 import { ReviewView } from './ReviewView';
 import { Portrait } from './Portrait';
-import { ART_STYLES, type ArtStyle } from './portraits/draw';
-import { loadArtStyle, saveArtStyle } from './artStyle';
 import { deleteGame, loadGames, type SavedGame } from './storage';
 
 type View =
@@ -18,13 +16,11 @@ export function App() {
   const [botId, setBotId] = useState(DEFAULT_BOT_ID);
   const [query, setQuery] = useState('');
   const [colorPref, setColorPref] = useState<'w' | 'b' | 'random'>('w');
-  const [art, setArt] = useState<ArtStyle>(loadArtStyle);
   const [games, setGames] = useState<SavedGame[]>(loadGames());
   const [pgnText, setPgnText] = useState('');
   const [pgnError, setPgnError] = useState('');
 
   const home = () => { setGames(loadGames()); setView({ kind: 'home' }); };
-  const chooseArt = (a: ArtStyle) => { setArt(a); saveArtStyle(a); };
 
   if (view.kind === 'play')
     return (
@@ -32,7 +28,6 @@ export function App() {
         key={view.nonce}
         botId={view.botId}
         color={view.color}
-        art={art}
         onHome={home}
         onRematch={() => setView({ ...view, nonce: view.nonce + 1 })}
         onReview={(g) => setView({ kind: 'review', pgn: g.pgn, title: g.title, gameId: g.id, orientation: g.playerColor })}
@@ -78,7 +73,7 @@ export function App() {
 
       <div className="select">
         <aside className="hero" style={tierVar(chosen.tier.color)} aria-live="polite">
-          <Portrait bot={chosen} art={art} className="hero-img" />
+          <Portrait bot={chosen} className="hero-img" />
           <div className="hero-info">
             <div className="hero-name">{chosen.name}</div>
             <div className="hero-tier">Tier {chosen.tier.id} · {chosen.tier.name} — <b>{eloLabel(chosen)}</b></div>
@@ -98,13 +93,6 @@ export function App() {
         <section className="roster">
           <div className="roster-head">
             <h2>Choose your opponent</h2>
-            <div className="seg" role="group" aria-label="Portrait art style">
-              {ART_STYLES.map((s) => (
-                <button key={s.id} className={art === s.id ? 'active' : ''} title={s.desc} onClick={() => chooseArt(s.id)} aria-pressed={art === s.id}>
-                  {s.name}
-                </button>
-              ))}
-            </div>
             <input className="search" placeholder="Search characters…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <p className="muted small roster-note">100 opponents, ranked by in-universe intelligence. Tap or hover a portrait to see who it is; double-click to fight straight away.</p>
@@ -121,7 +109,7 @@ export function App() {
                   {bots.map((b) => (
                     <button key={b.id} className={`tile ${b.id === botId ? 'active' : ''}`} title={`${b.name} · ${eloLabel(b)}`}
                       aria-label={`${b.name}, ${eloLabel(b)}`} aria-pressed={b.id === botId} onClick={() => pick(b.id)} onDoubleClick={start}>
-                      <Portrait bot={b} art={art} />
+                      <Portrait bot={b} />
                       <span className="tile-name">{b.name}</span>
                       <span className="tile-elo">{eloLabel(b)}</span>
                     </button>

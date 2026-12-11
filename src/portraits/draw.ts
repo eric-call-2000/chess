@@ -1,17 +1,9 @@
-// Procedural character portraits. Every portrait is built once as a list of
-// shapes tagged with colour *roles* (skin, hair, cloth, eyes…); each art style
-// then decides how those roles are painted. Original drawings — no official art.
+// Procedural character portraits in a bold, flat-colour "pop" style with big
+// chibi heads. Each portrait is built as a list of shapes tagged with colour
+// *roles* (skin, hair, cloth, eyes…) that a per-character palette fills in.
+// Original drawings — no official art.
 import type { Hair, Look } from './types';
 import { CUSTOM } from './customs';
-
-export type ArtStyle = 'pop' | 'ink' | 'aura';
-
-export const ART_STYLES: { id: ArtStyle; name: string; desc: string }[] = [
-  { id: 'pop', name: 'Pop', desc: 'Bold flat colour and big chibi heads' },
-  { id: 'ink', name: 'Manga Ink', desc: 'Black-and-white linework with screentone' },
-  { id: 'aura', name: 'Cursed Energy', desc: 'Dark silhouettes glowing with each character’s cursed energy' },
-];
-
 import { circ, ell, heart, mx, r, star, type S } from './geom';
 
 // ── colour helpers ───────────────────────────────────────────────
@@ -20,15 +12,8 @@ const hex = (c: number[]) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(
 export const mix = (a: string, b: string, t: number) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * t)); };
 const lum = (h: string) => { const [R, G, B] = rgb(h).map((v) => v / 255); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
 
-function seeded(str: string) {
-  let h = 2166136261;
-  for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
-}
-
 // ── shared human geometry ────────────────────────────────────────
-const HEAD_ROUND = 'M35,46 C35,31 42,26.5 50,26.5 C58,26.5 65,31 65,46 C65,58 59,68.5 50,70.5 C41,68.5 35,58 35,46 Z';
-const HEAD_SHARP = 'M35,45 C35,31 42,26.5 50,26.5 C58,26.5 65,31 65,45 C65,54 62.5,61.5 57.5,66.5 C55,69 52.5,71 50,71.5 C47.5,71 45,69 42.5,66.5 C37.5,61.5 35,54 35,45 Z';
+const HEAD = 'M35,46 C35,31 42,26.5 50,26.5 C58,26.5 65,31 65,46 C65,58 59,68.5 50,70.5 C41,68.5 35,58 35,46 Z';
 const BODY = 'M4,100 C6,87 20,81 35,79 C40,78 45,77 50,77 C55,77 60,78 65,79 C80,81 94,87 96,100 Z';
 const NECK = 'M43.5,58 L43.5,79.5 C47,81.5 53,81.5 56.5,79.5 L56.5,58 Z';
 const NECK_SHADE = 'M43.5,64 C46,69.5 54,69.5 56.5,64 L56.5,70 C53.5,73 46.5,73 43.5,70 Z';
@@ -160,9 +145,8 @@ const HAIR: Record<Hair, HairDef> = {
 };
 
 // ── human portrait assembly ──────────────────────────────────────
-function human(L: Look, style: ArtStyle, defs: string[]): S[] {
+function human(L: Look, defs: string[]): S[] {
   const out: S[] = [];
-  const pop = style === 'pop';
   const acc = new Set(L.acc ?? []);
   const H = (d: string, f: string, x: Partial<S> = {}) => out.push({ g: 'h', d, f, ...x });
   const B = (d: string, f: string, x: Partial<S> = {}) => out.push({ g: 'b', d, f, ...x });
@@ -178,7 +162,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
 
   // ── body & outfit
   const outfit = L.outfit ?? 'gakuran';
-  const neck = () => { B(NECK, 'skin'); B(NECK_SHADE, style === 'ink' ? 'url(#hatchT)' : 'skin2', { nol: true, o: style === 'pop' ? 0.6 : 0.9 }); };
+  const neck = () => { B(NECK, 'skin'); B(NECK_SHADE, 'skin2', { nol: true, o: 0.6 }); };
   B(BODY, 'cloth');
   if (outfit === 'gakuran' || outfit === 'hood' || outfit === 'white' || outfit === 'zip') {
     neck();
@@ -246,10 +230,9 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
   if (acc.has('earrings')) { H(circ(34.8, 55.6, 1), 'metal'); H(circ(65.2, 55.6, 1), 'metal'); }
   if (acc.has('gauges')) { both(circ(34.7, 56.4, 1.9), 'skin'); both(circ(34.7, 56.4, 0.95), '#2a2226', { nol: true }); }
   if (acc.has('piercings')) [[66.3, 47], [66.6, 50], [66.2, 53.4]].forEach(([x, y]) => H(circ(x, y, 0.65), 'metal', { nol: true }));
-  H(pop ? HEAD_ROUND : HEAD_SHARP, 'skin');
-  if (pop) H('M60.5,44 C63.5,50 62,59 55.5,66 C58.5,58.5 59.8,51.5 60.5,44 Z', 'skin2', { nol: true, o: 0.45 });
-  if (style === 'ink') H('M59,36 C65,42 65,55 57,66.5 C60,57 61.5,47 59,36 Z', 'url(#hatchT)', { nol: true });
-  if (L.blush && style !== 'aura') { H(ell(40, 57.5, 2.6, 1.3), 'blush', { nol: true, o: 0.45 }); H(ell(60, 57.5, 2.6, 1.3), 'blush', { nol: true, o: 0.45 }); }
+  H(HEAD, 'skin');
+  H('M60.5,44 C63.5,50 62,59 55.5,66 C58.5,58.5 59.8,51.5 60.5,44 Z', 'skin2', { nol: true, o: 0.45 });
+  if (L.blush) { H(ell(40, 57.5, 2.6, 1.3), 'blush', { nol: true, o: 0.45 }); H(ell(60, 57.5, 2.6, 1.3), 'blush', { nol: true, o: 0.45 }); }
 
   // ── skin details under the features
   if (acc.has('stubble')) H('M38.5,58 C40.5,67 45,72 50,72 C55,72 59.5,67 61.5,58 C59,63 55,65.5 50,65.5 C45,65.5 41,63 38.5,58 Z', 'hair', { nol: true, o: 0.22 });
@@ -303,40 +286,22 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
       const hf = st === 'wide' ? 1.15 : st === 'narrow' ? 0.62 : st === 'slit' ? 0.36 : st === 'sleepy' ? 0.85 : 1;
       const sclera = st === 'curse' ? '#141414' : st === 'glow' ? 'iris' : 'eyeW';
       const id = `e${clipN++}`;
-      let shape: string, top: number;
-      if (pop && st !== 'slit') {
-        const rx = 3.3 * s, ry = 4.1 * hf * s;
-        shape = ell(cx, cy, rx, ry);
-        top = cy - ry;
-        H(shape, sclera, { eye: st === 'glow' });
-        defs.push(`<clipPath id="${id}"><path d="${shape}"/></clipPath>`);
-        if (st !== 'blank' && st !== 'glow') {
-          H(ell(cx + dir * 0.25 * s, cy + 0.45 * s, 2.45 * s, 3.05 * s), 'iris', { nol: true, clip: id, eye: true });
-          H(ell(cx + dir * 0.25 * s, cy + 0.6 * s, 1.1 * s, 1.45 * s), 'pupil', { nol: true, clip: id });
-        }
-        if (st !== 'blank') { H(circ(cx - 0.9 * s, cy - 0.9 * s * hf, 0.85 * s), 'hl', { nol: true, clip: id }); H(circ(cx + 0.8 * s, cy + 1.2 * s * hf, 0.4 * s), 'hl', { nol: true, clip: id }); }
-        if (st === 'sleepy') {
-          const ly = cy - ry * 0.15;
-          H(`M${r(cx - 4.2 * s)},${r(top - 1.2)} L${r(cx + 4.2 * s)},${r(top - 1.2)} L${r(cx + 4.2 * s)},${r(ly)} Q${r(cx)},${r(ly + 0.8 * s)} ${r(cx - 4.2 * s)},${r(ly)} Z`, 'skin', { nol: true });
-          HL(`M${r(cx - 3.9 * s)},${r(ly)} Q${r(cx)},${r(ly + 0.8 * s)} ${r(cx + 3.9 * s)},${r(ly)}`, 'ink', 1.4);
-        } else {
-          HL(`M${r(cx - 3.8 * s)},${r(cy - ry * 0.3)} Q${r(cx)},${r(top - 1.9 * s)} ${r(cx + 3.8 * s)},${r(cy - ry * 0.3)}`, 'ink', 1.5);
-        }
+      const rx = 3.3 * s, ry = 4.1 * hf * s;
+      const shape = ell(cx, cy, rx, ry);
+      const top = cy - ry;
+      H(shape, sclera);
+      defs.push(`<clipPath id="${id}"><path d="${shape}"/></clipPath>`);
+      if (st !== 'blank' && st !== 'glow') {
+        H(ell(cx + dir * 0.25 * s, cy + 0.45 * s, 2.45 * s, 3.05 * s), 'iris', { nol: true, clip: id });
+        H(ell(cx + dir * 0.25 * s, cy + 0.6 * s, 1.1 * s, 1.45 * s), 'pupil', { nol: true, clip: id });
+      }
+      if (st !== 'blank') { H(circ(cx - 0.9 * s, cy - 0.9 * s * hf, 0.85 * s), 'hl', { nol: true, clip: id }); H(circ(cx + 0.8 * s, cy + 1.2 * s * hf, 0.4 * s), 'hl', { nol: true, clip: id }); }
+      if (st === 'sleepy') {
+        const ly = cy - ry * 0.15;
+        H(`M${r(cx - 4.2 * s)},${r(top - 1.2)} L${r(cx + 4.2 * s)},${r(top - 1.2)} L${r(cx + 4.2 * s)},${r(ly)} Q${r(cx)},${r(ly + 0.8 * s)} ${r(cx - 4.2 * s)},${r(ly)} Z`, 'skin', { nol: true });
+        HL(`M${r(cx - 3.9 * s)},${r(ly)} Q${r(cx)},${r(ly + 0.8 * s)} ${r(cx + 3.9 * s)},${r(ly)}`, 'ink', 1.4);
       } else {
-        shape = `M${p(-4, 0.6)} C${p(-2.2, -2.6 * hf)} ${p(2.2, -2.8 * hf)} ${p(4.2, -0.6)} C${p(2.4, 1.8 * hf)} ${p(-2.2, 1.9 * hf)} ${p(-4, 0.6)} Z`;
-        H(shape, sclera, { nol: true, eye: st === 'glow' });
-        defs.push(`<clipPath id="${id}"><path d="${shape}"/></clipPath>`);
-        if (st !== 'blank' && st !== 'glow') {
-          H(circ(cx + dir * 0.15 * s, cy - 0.1 * s, 1.85 * s), 'iris', { nol: true, clip: id, eye: true });
-          H(circ(cx + dir * 0.15 * s, cy - 0.1 * s, 0.8 * s), 'pupil', { nol: true, clip: id });
-        }
-        if (st !== 'blank') H(circ(cx - 0.6 * s, cy - 0.8 * s * hf, 0.45 * s), 'hl', { nol: true, clip: id });
-        if (st === 'sleepy') {
-          H(`M${p(-4.6, -3.4)} L${p(4.8, -3.4)} L${p(4.8, -0.4)} C${p(2, 0.3)} ${p(-2, 0.4)} ${p(-4.6, 0.3)} Z`, 'skin', { nol: true });
-          HL(`M${p(-4.4, 0.4)} C${p(-2, 0.5)} ${p(2, 0.4)} ${p(4.6, -0.4)}`, 'ink', 1.25);
-        } else {
-          HL(`M${p(-4.3, 0.7)} C${p(-2.2, -2.9 * hf)} ${p(2.2, -3.1 * hf)} ${p(4.5, -0.7)}`, 'ink', 1.35);
-        }
+        HL(`M${r(cx - 3.8 * s)},${r(cy - ry * 0.3)} Q${r(cx)},${r(top - 1.9 * s)} ${r(cx + 3.8 * s)},${r(cy - ry * 0.3)}`, 'ink', 1.5);
       }
     }
   };
@@ -347,13 +312,12 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
   const brows = L.eyes === 'covered' ? 'none' : (L.brows ?? 'normal');
   if (brows !== 'none') {
     for (const [cx, dir] of [[43, -1], [57, 1]] as const) {
-      const o = pop ? -0.9 : 0;
-      const p = (u: number, v: number) => `${r(cx + dir * u)},${r(50 + v + o)}`;
+      const p = (u: number, v: number) => `${r(cx + dir * u)},${r(49.1 + v)}`;
       const d = brows === 'angry' ? `M${p(-3.6, -5)} Q${p(0.5, -6.6)} ${p(4.2, -7.6)}`
         : brows === 'worried' ? `M${p(-3.6, -7.4)} Q${p(0.5, -7.3)} ${p(4, -5.6)}`
           : brows === 'raised' ? `M${p(-3.4, -7.6)} Q${p(0.5, -9.2)} ${p(4, -7.8)}`
             : `M${p(-3.4, -6.2)} Q${p(0.5, -7.6)} ${p(4, -6.3)}`;
-      HL(d, 'brow', pop ? 1.5 : 1.3);
+      HL(d, 'brow', 1.5);
     }
   }
   HL('M50.9,53.4 Q51.9,56.1 50.2,56.9', 'ink', 0.8, { o: 0.75 });
@@ -378,7 +342,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
     default: break;
   }
   if (acc.has('mustache')) H('M44.5,59.6 C47,58 49,58.5 50,59.6 C51,58.5 53,58 55.5,59.6 C54,61.2 52,61 50,60.3 C48,61 46,61.2 44.5,59.6 Z', 'hair');
-  if (acc.has('cigarette')) { HL('M53.5,62.6 L61,64.2', '#f4f4f4', 1.3); H(circ(61.3, 64.3, 0.75), '#e0582a', { nol: true, eye: true }); HL('M62,62.5 C63.5,60 61.5,58 63,55.5', '#bbbbbb', 0.5, { o: 0.6 }); }
+  if (acc.has('cigarette')) { HL('M53.5,62.6 L61,64.2', '#f4f4f4', 1.3); H(circ(61.3, 64.3, 0.75), '#e0582a', { nol: true }); HL('M62,62.5 C63.5,60 61.5,58 63,55.5', '#bbbbbb', 0.5, { o: 0.6 }); }
   if (outfit === 'zip') {
     H('M37.5,57 C39.5,65 41.5,72 42.5,80 L57.5,80 C58.5,72 60.5,65 62.5,57 C56,60.5 44,60.5 37.5,57 Z', 'cloth2');
     HL('M50,59.6 L50,80', 'metal', 0.9);
@@ -435,7 +399,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
   if (acc.has('maidBand')) H('M37,31.5 C43,27 57,27 63,31.5 L62,34 C56,30.5 44,30.5 38,34 Z', '#f6f4f0');
   if (acc.has('hairband')) HL('M34.5,38 C37,28 45,25 50,25 C55,25 63,28 65.5,38', 'acc', 2.2);
   if (acc.has('star')) H(star(38.5, 33.5, 3.4), '#ffd84a');
-  if (acc.has('halo')) HL(ell(50, 15.5, 11.5, 3.2), '#ffd84a', 1.6, { eye: true });
+  if (acc.has('halo')) HL(ell(50, 15.5, 11.5, 3.2), '#ffd84a', 1.6);
   if (acc.has('stitchesHead')) {
     HL('M35.5,37.5 C43,39.5 57,39.5 64.5,37.5', 'ink', 1);
     for (let x = 38; x <= 62; x += 3) HL(`M${x},${36.7} L${x},${40.3}`, 'ink', 0.7);
@@ -443,7 +407,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
   if (acc.has('secondFace')) {
     H('M57,40 C62,38 66.5,42 66.5,50 C66.5,58 63,63 58.5,64 C59.5,57 59.5,47 57,40 Z', 'skin2', { o: 0.95 });
     HL('M60,47.2 L64.5,46.6', 'ink', 1);
-    H(circ(62.3, 47, 0.8), 'iris', { nol: true, eye: true });
+    H(circ(62.3, 47, 0.8), 'iris', { nol: true });
     HL('M60,57.4 L64.4,56.8', 'ink', 0.8);
     for (const x of [61, 62.4, 63.6]) HL(`M${x},${56.2} L${x},${58}`, 'ink', 0.5);
   }
@@ -457,7 +421,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
   // ── things held / worn on the body, in front of everything
   if (acc.has('braid')) for (let i = 0; i < 7; i++) B(ell(61 + i * 0.6, 60 + i * 5.4, 2.6, 3.2), 'hair');
   if (acc.has('mic')) { BL('M71,100 L74.5,86', '#2a2a2a', 3.2); B(circ(75.5, 82.5, 3.6), '#6a6a72'); BL('M73,81.5 L78,81.5 M73,83.5 L78,83.5', '#2a2a2a', 0.5); }
-  if (acc.has('phone')) { B('M22,86.5 L30.5,84.5 L33,99.5 L24.5,101 Z', '#1e1e24'); B('M23.6,87.6 L29.8,86.2 L31.6,97.8 L25.4,99 Z', '#8ac6ff', { nol: true, o: 0.85, eye: true }); }
+  if (acc.has('phone')) { B('M22,86.5 L30.5,84.5 L33,99.5 L24.5,101 Z', '#1e1e24'); B('M23.6,87.6 L29.8,86.2 L31.6,97.8 L25.4,99 Z', '#8ac6ff', { nol: true, o: 0.85 }); }
   if (acc.has('hammer')) { BL('M69,100 L76,82', '#8a5a2a', 2.6); B('M70.5,79 L82,83.2 L80.8,86.6 L69.3,82.4 Z', '#8a8f98'); }
   if (acc.has('pen')) { BL('M70,100 L78,82', '#2a2a2a', 2); B('M77,83.5 L80,79 L79.5,84.5 Z', '#c9c9c9'); }
   if (acc.has('heart')) B(heart(62, 90, 3.2), '#e0476b');
@@ -468,7 +432,7 @@ function human(L: Look, style: ArtStyle, defs: string[]): S[] {
 // ── palette & painting ───────────────────────────────────────────
 type Pal = Record<string, string>;
 
-function palette(L: Look, energy: string): Pal {
+function palette(L: Look): Pal {
   const skin = L.skin ?? '#f4d5bf';
   const hair = L.hc ?? '#202024';
   const dark = lum(hair) < 0.2;
@@ -481,70 +445,29 @@ function palette(L: Look, energy: string): Pal {
     cloth, cloth2: mix(cloth, lum(cloth) < 0.3 ? '#ffffff' : '#000000', 0.13), clothA: L.oc2 ?? '#c8322e',
     eyeW: '#ffffff', iris: L.ec ?? '#5a3d2b', pupil: '#141416', hl: '#ffffff', ink: '#1d1b1a', mark: '#141414',
     blood: '#b3202c', acc: ac, acc2: mix(ac, '#000000', 0.3), metal: '#d4ad3f', mouth: '#5a1f22', teeth: '#ffffff',
-    blush: '#ff8a8a', glow: energy,
+    blush: '#ff8a8a',
   };
 }
 
-const DARK = '#0b0a10';
+// Head group drawn slightly larger for the chibi look.
+const HEAD_T = 'translate(0 -3.5) translate(50 52) scale(1.13) translate(-50 -52)';
+const OUTLINE = 'stroke="#1d1b1a" stroke-width="1.25"';
 
-function fillFor(style: ArtStyle, c: string, role: string | undefined, eye: boolean | undefined, energy: string): string {
-  if (c.startsWith('url(') || c === 'none') return style === 'ink' ? c : c.startsWith('url(') ? 'none' : c;
-  if (style === 'pop') return c;
-  if (style === 'ink') {
-    if (role === 'blush') return 'none';
-    if (role === 'skin' || role === 'eyeW' || role === 'hl' || role === 'teeth' || role === 'glow') return '#ffffff';
-    if (role === 'pupil' || role === 'mark' || role === 'mouth' || role === 'ink') return '#111111';
-    if (role === 'skin2') return 'url(#hatchT)';
-    if (role === 'iris') return lum(c) < 0.45 ? '#111111' : 'url(#tone1)';
-    const l = lum(c);
-    return l < 0.17 ? '#111111' : l < 0.38 ? 'url(#tone2)' : l < 0.66 ? 'url(#tone1)' : '#ffffff';
-  }
-  // aura
-  if (role === 'blush') return 'none';
-  if (role === 'eyeW' || (eye && role !== 'iris' && role !== 'hl')) return mix(energy, '#ffffff', 0.25);
-  if (role === 'iris' || role === 'hl' || role === 'teeth') return '#ffffff';
-  if (role === 'pupil' || role === 'mark' || role === 'glow') return energy;
-  if (role === 'blood') return mix(energy, '#ff2a2a', 0.5);
-  if (role === 'mouth') return '#050508';
-  if (role === 'hair' || role === 'hairX') return mix(c, DARK, 0.62);
-  return mix(c, DARK, 0.8);
-}
-
-function lineFor(style: ArtStyle, c: string, role: string | undefined, energy: string): string {
-  if (style === 'pop') return c;
-  if (style === 'ink') return role === 'hl' || c === '#ffffff' || c === '#f4f4f4' || c === '#eeeeee' ? '#ffffff' : '#111111';
-  if (role === 'mark' || role === 'blood' || role === 'glow') return energy;
-  if (role === 'hl') return '#ffffff';
-  return mix(energy, '#ffffff', 0.5);
-}
-
-const HEAD_T: Record<ArtStyle, string> = {
-  pop: 'translate(0 -3.5) translate(50 52) scale(1.13) translate(-50 -52)',
-  ink: '',
-  aura: '',
-};
-
-function paint(shapes: S[], style: ArtStyle, pal: Pal, energy: string, sil = false): string {
-  const outline = style === 'pop' ? ['#1d1b1a', 1.25] : style === 'ink' ? ['#111111', 0.95] : [energy, 0.6];
+function paint(shapes: S[], pal: Pal): string {
+  const col = (v: string) => pal[v] ?? v; // role name → colour; #hex passes through
   let html = '';
   let open: string | null = null;
   for (const sh of shapes) {
-    if (sil && (sh.line || sh.f === 'none')) continue;
-    const g = sh.g === 'h' ? HEAD_T[style] : '';
+    const g = sh.g === 'h' ? HEAD_T : '';
     if (g !== open) { if (open !== null) html += '</g>'; html += `<g${g ? ` transform="${g}"` : ''}>`; open = g; }
-    const role = (v?: string) => (v && !v.startsWith('#') && !v.startsWith('url(') && v !== 'none' ? v : undefined);
-    const col = (v: string) => (role(v) ? pal[v] : v);
     const attrs: string[] = [`d="${sh.d}"`];
-    if (sh.line) {
-      attrs.push('fill="none"', `stroke="${lineFor(style, col(sh.s ?? 'ink'), role(sh.s), energy)}"`, `stroke-width="${sh.w ?? 1}"`);
-    } else {
-      const f = fillFor(style, col(sh.f ?? 'skin'), role(sh.f), sh.eye, energy);
-      if (f === 'none' && !sil) continue;
-      attrs.push(`fill="${f}"`);
-      if (!sh.nol) attrs.push(`stroke="${outline[0]}"`, `stroke-width="${outline[1]}"`);
+    if (sh.line) attrs.push('fill="none"', `stroke="${col(sh.s ?? 'ink')}"`, `stroke-width="${sh.w ?? 1}"`);
+    else {
+      attrs.push(`fill="${col(sh.f ?? 'skin')}"`);
+      if (!sh.nol) attrs.push(OUTLINE);
     }
     if (sh.o !== undefined) attrs.push(`opacity="${sh.o}"`);
-    if (sh.clip && !sil) attrs.push(`clip-path="url(#${sh.clip})"`);
+    if (sh.clip) attrs.push(`clip-path="url(#${sh.clip})"`);
     attrs.push('stroke-linejoin="round" stroke-linecap="round"');
     html += `<path ${attrs.join(' ')}/>`;
   }
@@ -552,71 +475,20 @@ function paint(shapes: S[], style: ArtStyle, pal: Pal, energy: string, sil = fal
   return html;
 }
 
-// ── backgrounds ──────────────────────────────────────────────────
-function background(style: ArtStyle, tier: string, energy: string, rnd: () => number): { defs: string; back: string; front: string } {
-  if (style === 'pop') {
-    let rays = '';
-    for (let i = 0; i < 16; i += 2) {
-      const a1 = (i * Math.PI) / 8, a2 = ((i + 1) * Math.PI) / 8;
-      rays += `<path d="M50,50 L${r(50 + 90 * Math.cos(a1))},${r(50 + 90 * Math.sin(a1))} L${r(50 + 90 * Math.cos(a2))},${r(50 + 90 * Math.sin(a2))} Z" fill="#ffffff" opacity=".13"/>`;
-    }
-    return {
-      defs: '',
-      back: `<rect width="100" height="100" fill="${mix(tier, '#ffffff', 0.15)}"/>${rays}<circle cx="50" cy="48" r="34" fill="${mix(tier, '#ffffff', 0.45)}" opacity=".35"/>`,
-      front: '',
-    };
+// ── background: sunburst in the tier colour ──────────────────────
+function background(tier: string): string {
+  let rays = '';
+  for (let i = 0; i < 16; i += 2) {
+    const a1 = (i * Math.PI) / 8, a2 = ((i + 1) * Math.PI) / 8;
+    rays += `<path d="M50,50 L${r(50 + 90 * Math.cos(a1))},${r(50 + 90 * Math.sin(a1))} L${r(50 + 90 * Math.cos(a2))},${r(50 + 90 * Math.sin(a2))} Z" fill="#ffffff" opacity=".13"/>`;
   }
-  if (style === 'ink') {
-    let lines = '';
-    for (let i = 0; i < 46; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r1 = 40 + rnd() * 12, r2 = 75;
-      lines += `<path d="M${r(50 + r1 * Math.cos(a))},${r(48 + r1 * Math.sin(a))} L${r(50 + r2 * Math.cos(a))},${r(48 + r2 * Math.sin(a))}" stroke="#111" stroke-width="${r(0.25 + rnd() * 0.6)}" opacity=".7"/>`;
-    }
-    return {
-      defs: `<pattern id="tone1" width="2.2" height="2.2" patternUnits="userSpaceOnUse"><rect width="2.2" height="2.2" fill="#fff"/><circle cx="1.1" cy="1.1" r=".5" fill="#111"/></pattern>
-<pattern id="tone2" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#fff"/><circle cx="1" cy="1" r=".82" fill="#111"/></pattern>
-<pattern id="hatchT" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="1.6" stroke="#111" stroke-width=".45"/></pattern>`,
-      back: `<rect width="100" height="100" fill="#ffffff"/>${lines}<rect x="0" y="78" width="100" height="22" fill="url(#tone1)" opacity=".35"/>`,
-      front: `<rect x="1.5" y="1.5" width="97" height="97" fill="none" stroke="${tier}" stroke-width="3"/>`,
-    };
-  }
-  // aura: dark backdrop, flames of cursed energy and sparks
-  let flames = '';
-  for (let i = 0; i < 13; i++) {
-    const a = Math.PI * (1.05 + (i / 12) * 0.9) + (rnd() - 0.5) * 0.1;
-    const bx = 50 + 26 * Math.cos(a), by = 50 + 34 * Math.sin(a);
-    const len = 10 + rnd() * 14;
-    const tx = 50 + (26 + len) * Math.cos(a) + (rnd() - 0.5) * 6, ty = 50 + (34 + len) * Math.sin(a) - len * 0.4;
-    const w = 6 + rnd() * 4;
-    const nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
-    flames += `<path d="M${r(bx - nx)},${r(by - ny)} Q${r((bx + tx) / 2 - nx * 0.6)},${r((by + ty) / 2 - ny * 0.6)} ${r(tx)},${r(ty)} Q${r((bx + tx) / 2 + nx * 0.6)},${r((by + ty) / 2 + ny * 0.6)} ${r(bx + nx)},${r(by + ny)} Z" fill="${energy}" opacity=".6"/>`;
-  }
-  let sparks = '';
-  for (let i = 0; i < 14; i++) sparks += `<circle cx="${r(8 + rnd() * 84)}" cy="${r(6 + rnd() * 60)}" r="${r(0.3 + rnd() * 0.7)}" fill="${mix(energy, '#ffffff', 0.4)}" opacity="${r(0.4 + rnd() * 0.5)}"/>`;
-  return {
-    defs: `<radialGradient id="bgG" cx="50%" cy="52%" r="62%"><stop offset="0" stop-color="${energy}" stop-opacity=".55"/><stop offset=".5" stop-color="${mix(energy, '#0a0910', 0.82)}"/><stop offset="1" stop-color="#060509"/></radialGradient>
-<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
-<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>`,
-    back: `<rect width="100" height="100" fill="url(#bgG)"/><g filter="url(#blur)">${flames}</g>${sparks}`,
-    front: '',
-  };
+  return `<rect width="100" height="100" fill="${mix(tier, '#ffffff', 0.15)}"/>${rays}<circle cx="50" cy="48" r="34" fill="${mix(tier, '#ffffff', 0.45)}" opacity=".35"/>`;
 }
 
-/** Build the SVG markup for one character in one art style. */
-export function portraitSVG(id: string, look: Look | undefined, tierColor: string, style: ArtStyle): string {
+/** Build the SVG markup for one character's portrait. */
+export function portraitSVG(look: Look | undefined, tierColor: string): string {
   const L: Look = look ?? { hair: 'messy' };
-  const energy = L.energy ?? tierColor;
-  const pal = palette(L, energy);
   const defs: string[] = [];
-  const shapes = L.custom ? CUSTOM[L.custom]() : human(L, style, defs);
-  const rnd = seeded(id + style);
-  const bg = background(style, tierColor, energy, rnd);
-  const fig = paint(shapes, style, pal, energy);
-  let glow = '';
-  if (style === 'aura') {
-    const silhouette = paint(shapes, style, pal, energy, true);
-    glow = `<style>.sil *{fill:${energy}!important;stroke:${energy}!important;opacity:1!important}</style><g class="sil" filter="url(#blur)" opacity=".85" transform="translate(50 56) scale(1.06) translate(-50 -56)">${silhouette}</g>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${bg.defs}${defs.join('')}</defs>${bg.back}${glow}${fig}${bg.front}</svg>`;
+  const shapes = L.custom ? CUSTOM[L.custom]() : human(L, defs);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${defs.join('')}</defs>${background(tierColor)}${paint(shapes, palette(L))}</svg>`;
 }
