@@ -46,6 +46,8 @@ export interface MoveReview {
   bestSan: string | null;
   bestUci: string | null;
   comment: string;
+  /** Forced-mate context for this move (like chess.com's "Mate in 3", "Missed mate in 2"). */
+  mate?: { kind: 'delivered' | 'found' | 'slow' | 'missed' | 'allowed'; n: number };
 }
 
 export interface GameReview {
@@ -64,6 +66,13 @@ export const winPct = (cp: number) => {
   const c = Math.max(-1000, Math.min(1000, cp));
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1);
 };
+
+/** Human text for a forced mate in a position, e.g. "White mates in 3". */
+export function mateText(p: { mate?: number }): string | null {
+  if (p.mate === undefined) return null;
+  if (p.mate === 0) return 'Checkmate';
+  return `${p.mate > 0 ? 'White' : 'Black'} mates in ${Math.abs(p.mate)}`;
+}
 
 export function formatEval(p: { cp: number; mate?: number }): string {
   if (p.mate !== undefined) return p.mate === 0 ? '#' : `${p.mate > 0 ? '' : '-'}M${Math.abs(p.mate)}`;
@@ -191,6 +200,33 @@ export async function reviewGame(
     if (['inaccuracy', 'mistake'].includes(cls) && prevLoss >= 15 && loss >= 8 && wpBefore >= 60) cls = 'miss';
 
     const bestSan = isBest ? m.san : uciToSan(before.fen, before.bestUci);
+
+    // Forced-mate analysis (chess.com style). `mate` is from White's view: >0 White mates, <0 Black mates.
+    const side = (p: PositionEval) => (p.mate === undefined || p.mate === 0 ? null : (p.mate > 0) === (mover === 'w') ? 'mover' : 'opp');
+    const mateBefore = side(before) === 'mover' ? Math.abs(before.mate!) : undefined;
+    const mateAfter = after.terminal && after.mate === 0 ? 0
+      : side(after) === 'mover' ? Math.abs(after.mate!) : undefined;
+    const oppMateAfter = side(after) === 'opp' ? Math.abs(after.mate!) : undefined;
+    const oppMateBefore = side(before) === 'opp';
+    let mate: MoveReview['mate'];
+    let mateComment: string | null = null;
+    if (mateAfter === 0) {
+      mate = { kind: 'delivered', n: 0 };
+      mateComment = `${m.san} is checkmate!`;
+    } else if (mateBefore !== undefined && mateAfter === undefined) {
+      mate = { kind: 'missed', n: mateBefore };
+      cls = loss >= 20 || oppMateAfter !== undefined ? 'blunder' : 'miss';
+      mateComment = `${m.san} misses a forced mate in ${mateBefore}.${bestSan ? ` ${bestSan} mates in ${mateBefore}.` : ''}`;
+    } else if (mateAfter !== undefined && mateBefore !== undefined && mateAfter > mateBefore - 1) {
+      mate = { kind: 'slow', n: mateAfter };
+      mateComment = `${m.san} still wins by force (mate in ${mateAfter}), but a faster mate in ${mateBefore} was available${bestSan ? `: ${bestSan}` : ''}.`;
+    } else if (mateAfter !== undefined) {
+      mate = { kind: 'found', n: mateAfter };
+      mateComment = `${m.san} ${mateBefore !== undefined ? 'keeps the attack going' : 'finds a forced mate'}: mate in ${mateAfter}.`;
+    } else if (oppMateAfter !== undefined && !oppMateBefore) {
+      mate = { kind: 'allowed', n: oppMateAfter };
+      if (cls !== 'blunder') cls = 'blunder';
+    }
     const meta = CLASS_META[cls];
     let comment: string;
     switch (cls) {
@@ -204,6 +240,11 @@ export async function reviewGame(
       default: comment = `${m.san} is ${/^[aeiou]/i.test(meta.label) ? 'an' : 'a'} ${meta.label.toLowerCase()}.${bestSan ? ` Best was ${bestSan}.` : ''}`;
     }
 
+    if (mateComment) comment = mateComment;
+    else if (mate?.kind === 'allowed') {
+      comment = `${m.san} is a blunder: it allows a forced mate in ${mate.n}.${bestSan && !isBest ? ` Best was ${bestSan}.` : ''}`;
+    }
+
     const acc = moveAccuracy(loss);
     accSum[mover].push(acc);
     counts[mover][cls]++;
@@ -211,7 +252,7 @@ export async function reviewGame(
     moves.push({
       ply: i + 1, san: m.san, uci, color: mover, from: m.from, to: m.to,
       classification: cls, loss, accuracy: acc,
-      bestSan: isBest ? null : bestSan, bestUci: isBest ? null : before.bestUci, comment,
+      bestSan: isBest ? null : bestSan, bestUci: isBest ? null : before.bestUci, comment, mate,
     });
   });
 

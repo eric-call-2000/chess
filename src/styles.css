@@ -168,3 +168,4 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
 .online-box input { width: 100%; margin: 6px 0; }
 .dot-on, .dot-off { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .dot-on { background: #4ade80; } .dot-off { background: #f87171; }
+.matetag { margin-top: 4px; font-weight: 700; color: #fa412d; }
