@@ -4,6 +4,10 @@ Play chess against 100 Jujutsu Kaisen character bots (Elo 250 → full-strength 
 
 Everything runs **in your browser**: the engine is Stockfish 19 (WebAssembly) in a web worker, so there is no backend. The same build runs locally and on GitHub Pages.
 
+## Play a friend online
+
+On the home screen, pick your fighter (it becomes your avatar), enter a name and click **Create game & get link**. Send the link to a friend; when they open it and click **Join game**, you're connected. Games run directly between the two browsers over WebRTC ([PeerJS](https://peerjs.com/); its free public broker is used only to set up the connection), so there is still no backend of our own. Moves are validated by chess.js on both sides. Resign, draw offers, rematch (colours swap) and the Game Review all work; refreshing a tab rejoins the game. Keep the host's tab open while playing. Some strict networks (e.g. certain mobile or corporate ones) can block WebRTC without a TURN relay.
+
 ## Run locally
 
 Requires Node 20+.
