@@ -3,7 +3,7 @@ import type { Color } from 'chess.js';
 import { Board } from './Board';
 import { EvalGraph } from './EvalGraph';
 import { getEngine } from './engine';
-import { CLASS_META, CLASS_ORDER, formatEval, reviewGame, type GameReview } from './review';
+import { CLASS_META, CLASS_ORDER, formatEval, mateText, reviewGame, type GameReview } from './review';
 import { attachReview, loadGames } from './storage';
 
 interface Props { pgn: string; title: string; gameId?: string; orientation: Color; onBack: () => void }
@@ -68,6 +68,7 @@ export function ReviewView({ pgn, title, gameId, orientation: initial, onBack }:
   const arrows = [];
   if (move && showBest && move.bestUci && bad) arrows.push({ from: move.bestUci.slice(0, 2), to: move.bestUci.slice(2, 4), color: '#81b64c' });
   const evalLabel = formatEval(pos);
+  const mateLine = mateText(pos);
   const whitePct = pos.winPct;
   const flipped = orientation === 'b';
 
@@ -113,9 +114,10 @@ export function ReviewView({ pgn, title, gameId, orientation: initial, onBack }:
             <>
               <span className="badge" style={{ background: meta.color }}>{meta.symbol}</span>
               <div><strong>{move.comment}</strong>
-                <div className="muted">Evaluation {evalLabel} · {Math.round(move.accuracy)}% accurate</div></div>
+                <div className="muted">Evaluation {evalLabel} · {Math.round(move.accuracy)}% accurate</div>
+                {mateLine && <div className="matetag">♚ {mateLine}</div>}</div>
             </>
-          ) : <div><strong>Start of the game.</strong><div className="muted">Use ← → keys or the buttons to step through.</div></div>}
+          ) : <div><strong>Start of the game.</strong>{mateLine && <div className="matetag">♚ {mateLine}</div>}<div className="muted">Use ← → keys or the buttons to step through.</div></div>}
         </div>
 
         <table className="counts">
